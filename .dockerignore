@@ -1,0 +1,9 @@
+node_modules
+dist
+database.sqlite
+data/
+.git
+.gitignore
+*.md
+.DS_Store
+package-lock.json
