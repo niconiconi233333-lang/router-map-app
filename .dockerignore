@@ -2,6 +2,7 @@ node_modules
 dist
 database.sqlite
 data/
+.env
 .git
 .gitignore
 *.md
