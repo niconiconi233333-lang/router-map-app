@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Navigation, Clock, Loader2, Wind, Thermometer, AlertCircle, Map as MapIcon, Route, Plus, X, Bike, Car, Footprints, Save, Trash2, History } from 'lucide-react';
+import { MapPin, Navigation, Clock, Loader2, Wind, Thermometer, AlertCircle, Map as MapIcon, Route, Plus, X, Bike, Car, Footprints, Save, Trash2, History, Sparkles } from 'lucide-react';
 import { getLocationName, getCoordinates } from '../services/api';
 
 const Sidebar = ({ 
@@ -26,7 +26,10 @@ const Sidebar = ({
   setErrorMsg,
   resetAll,
   profile,
-  setProfile
+  setProfile,
+  aiAnalysis,
+  aiError,
+  isAiLoading
 }) => {
   
   const [time, setTime] = useState(() => {
@@ -237,6 +240,32 @@ const Sidebar = ({
           <div className="weather-summary" style={{fontSize: '12px', color: '#94a3b8', marginBottom: '12px'}}>
              地图上已绘制高密度风向矢量箭头与气象标签
           </div>
+
+          {/* AI Travel Advice Section */}
+          {(isAiLoading || aiAnalysis || aiError) && (
+            <div className={`ai-advice-card ${isAiLoading ? 'loading' : ''} ${aiError ? 'error' : ''}`}>
+              <div className="ai-advice-header">
+                <Sparkles size={16} className="sparkle-icon" />
+                <span>Kimi 暖心行程建议</span>
+              </div>
+              <div className="ai-advice-body">
+                {isAiLoading ? (
+                  <div className="ai-loading-text">
+                    <Loader2 size={14} className="animate-spin" />
+                    AI 正在为您分析路况与气象...
+                  </div>
+                ) : aiError ? (
+                  <div style={{ color: '#f87171', fontSize: '12px' }}>
+                    <AlertCircle size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                    {aiError}
+                  </div>
+                ) : (
+                  <p>{aiAnalysis}</p>
+                )}
+              </div>
+            </div>
+          )}
+
           {weatherData.filter((_, i) => i % 4 === 0 || i === weatherData.length - 1).map((node, i) => (
             <div key={i} className="weather-point">
               <div className="weather-info">

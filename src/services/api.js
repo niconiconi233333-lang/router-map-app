@@ -18,6 +18,11 @@ export const deleteTrip = async (id) => {
   await axios.delete(`/api/trips/${id}`);
 };
 
+export const fetchAIAnalysis = async (profile, weatherData, locations) => {
+  const response = await axios.post('/api/ai-analysis', { profile, weatherData, locations });
+  return response.data;
+};
+
 
 /**
  * GEOCODING & ROUTING

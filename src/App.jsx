@@ -7,8 +7,23 @@ import {
   getWeatherForPoints, 
   fetchSavedTrips, 
   saveTrip as apiSaveTrip, 
-  deleteTrip as apiDeleteTrip 
+  deleteTrip as apiDeleteTrip,
+  fetchAIAnalysis 
 } from './services/api';
+
+const calculateBearing = (start, end) => {
+  if (!start || !end) return 0;
+  const startLat = (start.lat * Math.PI) / 180;
+  const startLon = (start.lon * Math.PI) / 180;
+  const endLat = (end.lat * Math.PI) / 180;
+  const endLon = (end.lon * Math.PI) / 180;
+  
+  const y = Math.sin(endLon - startLon) * Math.cos(endLat);
+  const x = Math.cos(startLat) * Math.sin(endLat) -
+            Math.sin(startLat) * Math.cos(endLat) * Math.cos(endLon - startLon);
+  const brng = (Math.atan2(y, x) * 180) / Math.PI;
+  return Math.round((brng + 360) % 360);
+};
 
 function App() {
   const [step, setStep] = useState('IDLE'); 
@@ -21,6 +36,9 @@ function App() {
   const [routes, setRoutes] = useState([]);
   const [selectedRouteId, setSelectedRouteId] = useState(null);
   const [weatherData, setWeatherData] = useState(null);
+  const [aiAnalysis, setAiAnalysis] = useState("");
+  const [aiError, setAiError] = useState("");
+  const [isAiLoading, setIsAiLoading] = useState(false);
   
   const [savedTrips, setSavedTrips] = useState([]);
   const [loadingMsg, setLoadingMsg] = useState("");
@@ -78,6 +96,29 @@ function App() {
       const data = await getWeatherForPoints(visualNodes, targetTimeISO);
       setWeatherData(data);
       setStep('VIEW_WEATHER');
+
+      // Trigger AI Analysis
+      setIsAiLoading(true);
+      setAiError("");
+      try {
+        // Prepare weather data with bearing context
+        const dataWithContext = data.map((d, i) => {
+          const nextNode = visualNodes[i + 1] || visualNodes[i];
+          return {
+            ...d,
+            bearing: calculateBearing(visualNodes[i], nextNode)
+          };
+        });
+
+        const aiResult = await fetchAIAnalysis(profile, dataWithContext, locations);
+        setAiAnalysis(aiResult.analysis);
+      } catch (aiErr) {
+        console.error("AI Analysis failed:", aiErr);
+        const errMsg = aiErr.response?.data?.error || aiErr.message;
+        setAiError(errMsg);
+      } finally {
+        setIsAiLoading(false);
+      }
     } catch (e) {
       setErrorMsg(e.message);
     } finally {
@@ -112,6 +153,7 @@ function App() {
     setLocations(trip.locations);
     setInputs(trip.locations.map(l => l.name));
     setProfile(trip.profile);
+    setAiAnalysis("");
     
     // If we have saved route geometry, skip the planning step and go directly to route selection
     if (trip.route) {
@@ -127,6 +169,9 @@ function App() {
     setRoutes([]);
     setSelectedRouteId(null);
     setWeatherData(null);
+    setAiAnalysis("");
+    setAiError("");
+    setIsAiLoading(false);
     setStep('IDLE');
     setEditingIndex(null);
     setErrorMsg("");
@@ -159,6 +204,9 @@ function App() {
         resetAll={resetAll}
         profile={profile}
         setProfile={setProfile}
+        aiAnalysis={aiAnalysis}
+        aiError={aiError}
+        isAiLoading={isAiLoading}
       />
       
       <Map 

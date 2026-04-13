@@ -413,6 +413,61 @@ body {
 }
 
 
+/* AI Travel Advice Card */
+.ai-advice-card {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1));
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  border-left: 3px solid #3b82f6;
+  animation: slideInUp 0.5s ease-out;
+}
+
+.ai-advice-card.loading {
+  opacity: 0.8;
+  border-left-color: #64748b;
+}
+
+.ai-advice-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #3b82f6;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.sparkle-icon {
+  animation: sparkle 2s infinite;
+}
+
+@keyframes sparkle {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.2); opacity: 1; filter: drop-shadow(0 0 4px #3b82f6); }
+}
+
+.ai-advice-body {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #e2e8f0;
+}
+
+.ai-loading-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
 /* Saved History List */
 .history-section {
   margin-top: 10px;
