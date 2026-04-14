@@ -14,6 +14,10 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3001
 
+# AI Configuration Defaults (Optional to override at runtime)
+ENV KIMI_BASE_URL=https://api.moonshot.cn/v1
+ENV KIMI_MODEL=moonshot-v1-8k
+
 # Copy only package files first
 COPY package*.json ./
 
