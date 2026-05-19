@@ -117,6 +117,39 @@ const getWeatherText = (code) => {
 };
 
 // AI Analysis Endpoint
+app.post('/api/weather', async (req, res) => {
+    const { points } = req.body;
+    const apiKey = process.env.QWEATHER_API_KEY;
+
+    if (!apiKey) {
+        return res.status(400).json({ error: '请先在 .env 文件中配置有效的 QWEATHER_API_KEY' });
+    }
+
+    try {
+        const baseUrl = 'https://devapi.qweather.com/v7/weather/24h';
+        const weatherPromises = points.map(async (p) => {
+            const response = await axios.get(baseUrl, {
+                params: {
+                    location: `${p.lon.toFixed(2)},${p.lat.toFixed(2)}`,
+                    key: apiKey
+                },
+                timeout: 10000
+            });
+            if (response.data.code !== '200') {
+                throw new Error(`QWeather API error: ${response.data.code}`);
+            }
+            return response.data;
+        });
+
+        const results = await Promise.all(weatherPromises);
+        res.json(results);
+    } catch (error) {
+        console.error('Weather API Error:', error.response?.data || error.message);
+        res.status(500).json({ error: '获取天气数据失败，请检查 QWEATHER_API_KEY 或网络' });
+    }
+});
+
+// AI Analysis Endpoint
 app.post('/api/ai-analysis', async (req, res) => {
     const { profile, weatherData, locations } = req.body;
     const apiKey = process.env.KIMI_API_KEY;
@@ -142,7 +175,7 @@ app.post('/api/ai-analysis', async (req, res) => {
 
             const windDir = getDirName(d.windDirection);
             const roadHeading = getDirName(d.bearing || 0);
-            const weather = getWeatherText(d.weatherCode);
+            const weather = d.weatherText || getWeatherText(d.weatherCode);
 
             return `${label}: 天气${weather}, 气温${d.temperature}度, 风速${d.windSpeed}km/h, 风向为${windDir}, 您正向${roadHeading}方前进`;
         }).join('; ');

@@ -186,39 +186,37 @@ export const samplePoints = (coordinates, n) => {
 export const getWeatherForPoints = async (gcjPoints, targetTimeISO) => {
   try {
     const wgsPoints = gcjPoints.map(p => gcj02ToWgs84(p[0], p[1]));
-    const lats = wgsPoints.map(p => p[0]).join(',');
-    const lons = wgsPoints.map(p => p[1]).join(',');
+    const points = wgsPoints.map(p => ({ lat: p[0], lon: p[1] }));
 
-    const response = await axios.get('https://api.open-meteo.com/v1/forecast', {
-      params: { latitude: lats, longitude: lons, hourly: 'temperature_2m,windspeed_10m,winddirection_10m,weather_code', timezone: 'auto' },
-      timeout: 15000,
-    });
-
+    const response = await axios.post('/api/weather', { points });
     const targetTime = new Date(targetTimeISO);
-    let isMulti = Array.isArray(response.data);
-    let dataArray = isMulti ? response.data : [response.data];
 
-    return dataArray.map((data, index) => {
+    return response.data.map((data, index) => {
       const hourly = data.hourly;
       let closestIndex = 0;
       let minDiff = Infinity;
       
-      hourly.time.forEach((t, i) => {
-        const diff = Math.abs(new Date(t) - targetTime);
+      hourly.forEach((h, i) => {
+        const diff = Math.abs(new Date(h.fxTime) - targetTime);
         if (diff < minDiff) { closestIndex = i; minDiff = diff; }
       });
+
+      const closest = hourly[closestIndex];
 
       return {
         lat: gcjPoints[index][0],
         lon: gcjPoints[index][1],
-        temperature: hourly.temperature_2m[closestIndex],
-        windSpeed: hourly.windspeed_10m[closestIndex],
-        windDirection: hourly.winddirection_10m[closestIndex],
-        weatherCode: hourly.weather_code[closestIndex],
-        timeStr: hourly.time[closestIndex]
+        temperature: parseFloat(closest.temp),
+        windSpeed: parseFloat(closest.windSpeed),
+        windDirection: parseFloat(closest.wind360),
+        weatherText: closest.text,
+        timeStr: closest.fxTime
       };
     });
   } catch (error) {
-    throw new Error("天气数据获取失败。");
+    if (error.response && error.response.data && error.response.data.error) {
+      throw new Error(error.response.data.error);
+    }
+    throw new Error("天气数据获取失败，请检查网络或后端配置。");
   }
 };

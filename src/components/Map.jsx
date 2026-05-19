@@ -16,8 +16,20 @@ L.Icon.Default.mergeOptions({
 });
 
 // Weather mapping utility
-const getWeatherIcon = (code) => {
-  // WMO Weather Codes
+const getWeatherIcon = (node) => {
+  if (node.weatherText) {
+    const text = node.weatherText;
+    if (text.includes('晴')) return { icon: <Sun size={20} color="#fbbf24" />, label: text };
+    if (text.includes('云') || text.includes('阴')) return { icon: <Cloud size={20} color="#94a3b8" />, label: text };
+    if (text.includes('雾') || text.includes('霾')) return { icon: <CloudFog size={20} color="#cbd5e1" />, label: text };
+    if (text.includes('雷')) return { icon: <CloudLightning size={20} color="#f59e0b" />, label: text };
+    if (text.includes('雪')) return { icon: <Snowflake size={20} color="#e2e8f0" />, label: text };
+    if (text.includes('雨')) return { icon: <CloudRain size={20} color="#60a5fa" />, label: text };
+    return { icon: <Thermometer size={20} color="#3b82f6" />, label: text };
+  }
+
+  // WMO Weather Codes fallback
+  const code = node.weatherCode;
   if (code === 0) return { icon: <Sun size={20} color="#fbbf24" />, label: '晴朗' };
   if (code >= 1 && code <= 3) return { icon: <Cloud size={20} color="#94a3b8" />, label: '多云' };
   if (code === 45 || code === 48) return { icon: <CloudFog size={20} color="#cbd5e1" />, label: '雾' };
@@ -29,10 +41,12 @@ const getWeatherIcon = (code) => {
 };
 
 // Create prominent weather badge
-const createWeatherIconBadge = (temp, code) => {
-  const { icon, label } = getWeatherIcon(code);
+const createWeatherIconBadge = (node) => {
+  const { icon, label } = getWeatherIcon(node);
   const iconHtml = renderToStaticMarkup(icon);
-  const isExtreme = code >= 95 || code >= 65; // Heavy rain or thunderstorm
+  const isExtreme = node.weatherText ? 
+    (node.weatherText.includes('雷') || node.weatherText.includes('暴') || node.weatherText.includes('大雪')) : 
+    (node.weatherCode >= 95 || node.weatherCode >= 65);
 
   return L.divIcon({
     className: `custom-weather-badge ${isExtreme ? 'extreme-pulse' : ''}`,
@@ -40,7 +54,7 @@ const createWeatherIconBadge = (temp, code) => {
       <div class="weather-badge-content">
         <div class="weather-icon-frame">${iconHtml}</div>
         <div class="weather-temp-info">
-          <span class="temp-value">${Math.round(temp)}°</span>
+          <span class="temp-value">${Math.round(node.temperature)}°</span>
           <span class="weather-label">${label}</span>
         </div>
       </div>
@@ -183,14 +197,14 @@ const Map = ({
             {isMajorNode && (
                <Marker 
                   position={[node.lat, node.lon]}
-                  icon={createWeatherIconBadge(node.temperature, node.weatherCode)}
+                  icon={createWeatherIconBadge(node)}
                   zIndexOffset={500}
                 >
                   <Popup>
                     <div style={{ textAlign: 'center' }}>
                       <strong>预计气象</strong><br/>
                       温度: {node.temperature}°C<br/>
-                      状态: {getWeatherIcon(node.weatherCode).label}<br/>
+                      状态: {getWeatherIcon(node).label}<br/>
                       时间: {new Date(node.timeStr).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
                     </div>
                   </Popup>
